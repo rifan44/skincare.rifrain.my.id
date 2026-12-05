@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
 
 class AppManifestController extends Controller
 {
@@ -11,6 +12,12 @@ class AppManifestController extends Controller
     {
         $setting = Setting::query()->first();
         $name = $setting?->store_name ?: 'Skincare POS';
+        $iconPath = $setting?->logo;
+        // Root-relative URLs keep the icon on the same HTTPS origin as the installed app.
+        $iconUrl = $iconPath ? '/storage/'.$iconPath : '/app-icon.svg';
+        $iconType = $iconPath
+            ? (Storage::disk('public')->mimeType($iconPath) ?: 'image/png')
+            : 'image/svg+xml';
 
         return response()->json([
             'id' => '/',
@@ -23,11 +30,12 @@ class AppManifestController extends Controller
             'background_color' => '#fdfbf7',
             'theme_color' => $setting?->primary_color ?: '#c78b7d',
             'icons' => [[
-                'src' => asset('app-icon.svg'),
+                'src' => $iconUrl,
                 'sizes' => 'any',
-                'type' => 'image/svg+xml',
-                'purpose' => 'any maskable',
+                'type' => $iconType,
+                'purpose' => 'any',
             ]],
-        ])->header('Content-Type', 'application/manifest+json');
+        ])->header('Content-Type', 'application/manifest+json')
+            ->header('Cache-Control', 'no-cache, max-age=0, must-revalidate');
     }
 }

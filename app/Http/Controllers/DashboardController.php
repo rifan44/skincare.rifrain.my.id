@@ -17,10 +17,11 @@ class DashboardController extends Controller
             'filter_date' => 'nullable|date',
         ]);
 
-        $filterDate = $request->input('filter_date', Carbon::today()->toDateString());
-        $selectedDate = Carbon::parse($filterDate);
-        $startDate = $selectedDate->copy()->startOfDay();
-        $endDate = $selectedDate->copy()->endOfDay();
+        $businessTimezone = config('app.business_timezone', 'Asia/Jakarta');
+        $filterDate = $request->input('filter_date', Carbon::today($businessTimezone)->toDateString());
+        $selectedDate = Carbon::parse($filterDate, $businessTimezone);
+        $startDate = $selectedDate->copy()->startOfDay()->utc();
+        $endDate = $selectedDate->copy()->endOfDay()->utc();
         $title = 'Ringkasan ' . $selectedDate->isoFormat('D MMMM Y');
 
         $transactions = Transaction::with('details')
@@ -37,15 +38,22 @@ class DashboardController extends Controller
         $hppBelumDiketahui = $summary['hpp_belum_diketahui'];
 
         $stokMenipis = Product::with('category')->where('stock', '<', 10)->orderBy('stock')->orderBy('name')->get();
+        $expiredSoon = Product::query()
+            ->with('category')
+            ->whereNotNull('expired_date')
+            ->whereDate('expired_date', '<=', Carbon::today($businessTimezone)->addDays(30))
+            ->orderBy('expired_date')
+            ->limit(10)
+            ->get();
         $produkSegeraExpired = Product::query()
             ->whereNotNull('expired_date')
-            ->whereBetween('expired_date', [Carbon::today(), Carbon::today()->addDays(30)])
+            ->whereBetween('expired_date', [Carbon::today($businessTimezone), Carbon::today($businessTimezone)->addDays(30)])
             ->orderBy('expired_date')
             ->get();
 
         return view('pages.dashboard.index', compact(
             'totalOmset', 'totalRefund', 'totalLaba', 'hppBelumDiketahui', 'totalTransaksi', 'stokMenipis',
-            'produkSegeraExpired', 'filterDate', 'title'
+            'expiredSoon', 'produkSegeraExpired', 'filterDate', 'title'
         ));
     }
 }

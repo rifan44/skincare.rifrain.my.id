@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="{{ $appSetting?->primary_color ?: '#c78b7d' }}">
     <link rel="manifest" href="{{ route('app.manifest') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('app-icon.svg') }}">
+    <link rel="icon" href="{{ $appSetting?->logo ? '/storage/'.$appSetting->logo : '/app-icon.svg' }}">
     <link rel="apple-touch-icon" href="{{ $appSetting?->logo ? asset('storage/'.$appSetting->logo) : asset('app-icon.svg') }}">
     <title>@yield('title', $appSetting->store_name ?? 'Skincare POS')</title>
     @include('partials.theme-script')
