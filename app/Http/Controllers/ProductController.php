@@ -56,7 +56,9 @@ class ProductController extends Controller
         }
 
         $sortDirection = ($filters['sort'] ?? 'az') === 'za' ? 'desc' : 'asc';
-        $products = $query->orderBy('name', $sortDirection)->get();
+        $products = $query->orderBy('name', $sortDirection)
+            ->paginate(25)
+            ->withQueryString();
 
         return view('pages.products.index', compact('products', 'filters'));
     }
@@ -109,7 +111,8 @@ class ProductController extends Controller
                 'max:2147483647',
             ],
             'price_source' => 'nullable|in:selling_price,margin_percent,unchanged',
-            'stock' => 'required|integer|min:0',
+            'stock' => 'required|integer|min:0|max:2147483647',
+            'expired_date' => 'nullable|date',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048', // Validasi gambar
         ]);
 
@@ -126,6 +129,7 @@ class ProductController extends Controller
             'margin_percent' => $marginPercent,
             'selling_price' => $sellingPrice,
             'stock' => $request->stock,
+            'expired_date' => $request->input('expired_date') ?: null,
         ];
 
         // 4. Proses Upload Gambar jika ada
@@ -205,6 +209,7 @@ class ProductController extends Controller
             ],
             'price_source' => 'nullable|in:selling_price,margin_percent,unchanged',
             'stock' => ['prohibited'],
+            'expired_date' => 'nullable|date',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048', // Validasi gambar
         ]);
 
@@ -220,6 +225,7 @@ class ProductController extends Controller
             'purchase_price' => $request->input('purchase_price'),
             'margin_percent' => $marginPercent,
             'selling_price' => $sellingPrice,
+            'expired_date' => $request->input('expired_date') ?: null,
         ];
 
         // 4. Proses Update Gambar jika ada yang baru diupload

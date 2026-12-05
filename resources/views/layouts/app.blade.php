@@ -111,7 +111,7 @@
 </head>
 <body>
     @if(auth()->check() && ! request()->routeIs('landing'))
-        <div class="app-shell">
+        <div class="app-shell" id="appShell">
             <button class="app-sidebar-backdrop" type="button" data-sidebar-close aria-label="Tutup menu"></button>
             @include('partials.sidebar')
             <div class="app-main">
@@ -120,9 +120,6 @@
                         <i class="fas fa-bars" aria-hidden="true"></i>
                     </button>
                     <span class="font-serif fw-bold text-truncate">{{ $appSetting->store_name ?? 'Skincare POS' }}</span>
-                    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Gunakan tema gelap" title="Gunakan tema gelap">
-                        <i class="fas fa-moon" data-theme-icon aria-hidden="true"></i>
-                    </button>
                 </header>
                 <main>@yield('content')</main>
             </div>
@@ -209,8 +206,31 @@
     </script>
     <script>
         (() => {
+            const shell = document.getElementById('appShell');
             const sidebar = document.getElementById('appSidebar');
             const backdrop = document.querySelector('.app-sidebar-backdrop');
+            const collapseButton = document.querySelector('[data-sidebar-collapse]');
+            const desktopQuery = window.matchMedia('(min-width: 992px)');
+            const stateKey = 'pos-skincare-sidebar';
+            const savedState = localStorage.getItem(stateKey);
+
+            if (savedState === 'collapsed') shell?.classList.add('is-sidebar-collapsed');
+            if (savedState === 'hidden' && desktopQuery.matches) shell?.classList.add('is-sidebar-hidden');
+
+            const saveSidebarState = () => {
+                if (!shell) return;
+                const state = shell.classList.contains('is-sidebar-hidden')
+                    ? 'hidden'
+                    : shell.classList.contains('is-sidebar-collapsed') ? 'collapsed' : 'expanded';
+                localStorage.setItem(stateKey, state);
+                collapseButton?.setAttribute('aria-label', state === 'collapsed' ? 'Lebarkan sidebar' : 'Ciutkan sidebar');
+                collapseButton?.setAttribute('title', state === 'collapsed' ? 'Lebarkan sidebar' : 'Ciutkan sidebar');
+                collapseButton?.setAttribute('aria-expanded', String(state !== 'collapsed' && state !== 'hidden'));
+                const icon = collapseButton?.querySelector('i');
+                icon?.classList.toggle('fa-angles-left', state !== 'collapsed');
+                icon?.classList.toggle('fa-angles-right', state === 'collapsed');
+            };
+
             const closeSidebar = () => {
                 sidebar?.classList.remove('is-open');
                 backdrop?.classList.remove('is-visible');
@@ -218,14 +238,53 @@
             };
 
             document.querySelectorAll('[data-sidebar-open]').forEach(button => button.addEventListener('click', () => {
-                sidebar?.classList.add('is-open');
-                backdrop?.classList.add('is-visible');
-                document.body.classList.add('sidebar-open');
+                if (!desktopQuery.matches) {
+                    shell?.classList.remove('is-sidebar-hidden');
+                    sidebar?.classList.add('is-open');
+                    backdrop?.classList.add('is-visible');
+                    document.body.classList.add('sidebar-open');
+                } else {
+                    shell?.classList.remove('is-sidebar-hidden');
+                    saveSidebarState();
+                }
             }));
-            document.querySelectorAll('[data-sidebar-close]').forEach(button => button.addEventListener('click', closeSidebar));
+            collapseButton?.addEventListener('click', () => {
+                if (!shell || !desktopQuery.matches) return;
+                shell.classList.remove('is-sidebar-hidden');
+                shell.classList.toggle('is-sidebar-collapsed');
+                saveSidebarState();
+            });
+            document.querySelectorAll('[data-sidebar-hide]').forEach(button => button.addEventListener('click', () => {
+                if (desktopQuery.matches) {
+                    shell?.classList.remove('is-sidebar-collapsed');
+                    shell?.classList.add('is-sidebar-hidden');
+                    saveSidebarState();
+                }
+            }));
+            document.querySelectorAll('[data-sidebar-close]').forEach(button => button.addEventListener('click', () => {
+                closeSidebar();
+                if (desktopQuery.matches) {
+                    shell?.classList.remove('is-sidebar-collapsed');
+                    shell?.classList.add('is-sidebar-hidden');
+                    saveSidebarState();
+                }
+            }));
             sidebar?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
                 if (window.matchMedia('(max-width: 991.98px)').matches) closeSidebar();
             }));
+            sidebar?.querySelector('.sidebar-link.is-active')?.scrollIntoView({ block: 'nearest' });
+
+            desktopQuery.addEventListener('change', event => {
+                if (event.matches) {
+                    sidebar?.classList.remove('is-open');
+                    backdrop?.classList.remove('is-visible');
+                    document.body.classList.remove('sidebar-open');
+                    if (localStorage.getItem(stateKey) === 'hidden') shell?.classList.add('is-sidebar-hidden');
+                } else {
+                    shell?.classList.remove('is-sidebar-hidden');
+                }
+            });
+            saveSidebarState();
         })();
 
         if ('serviceWorker' in navigator) {
