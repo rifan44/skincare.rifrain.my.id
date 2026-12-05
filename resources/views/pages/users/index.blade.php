@@ -94,6 +94,10 @@
         </div>
     </div>
 
+    @if($users->hasPages())
+    <div class="d-flex justify-content-center mt-4">{{ $users->links() }}</div>
+    @endif
+
     @foreach($users as $user)
     <div class="modal fade" id="modalEdit{{ $user->id }}" tabindex="-1" aria-labelledby="modalEditLabel{{ $user->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class SettingController extends Controller
 {
@@ -27,6 +28,8 @@ class SettingController extends Controller
     public function update(Request $request)
     {
         $setting = Setting::first();
+        $previousLogo = $setting?->logo;
+        $previousLandingImage = $setting?->landing_image;
 
         $validated = $request->validate([
             'store_name' => 'required|string|max:255',
@@ -75,6 +78,15 @@ class SettingController extends Controller
 
         $setting ??= new Setting;
         $setting->fill($data)->save();
+
+        foreach ([
+            $request->hasFile('logo') ? $previousLogo : null,
+            $request->hasFile('landing_image') ? $previousLandingImage : null,
+        ] as $previousImage) {
+            if ($previousImage && ! Setting::query()->where('logo', $previousImage)->orWhere('landing_image', $previousImage)->exists()) {
+                Storage::disk('public')->delete($previousImage);
+            }
+        }
 
         return back()->with('success', 'Pengaturan berhasil diperbarui secara menyeluruh!');
     }

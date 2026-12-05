@@ -19,8 +19,9 @@ class HistoryController extends Controller
 
         // Jika user memasukkan filter tanggal
         if ($request->start_date && $request->end_date) {
-            $start = \Carbon\Carbon::parse($request->start_date)->startOfDay();
-            $end = \Carbon\Carbon::parse($request->end_date)->endOfDay();
+            $timezone = config('app.business_timezone', 'Asia/Jakarta');
+            $start = \Carbon\Carbon::parse($request->start_date, $timezone)->startOfDay()->utc();
+            $end = \Carbon\Carbon::parse($request->end_date, $timezone)->endOfDay()->utc();
             $query->whereBetween('created_at', [$start, $end]);
         }
 

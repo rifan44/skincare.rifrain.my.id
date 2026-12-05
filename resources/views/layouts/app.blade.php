@@ -8,6 +8,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="{{ $appSetting?->primary_color ?: '#c78b7d' }}">
+    <link rel="manifest" href="{{ route('app.manifest') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('app-icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ $appSetting?->logo ? asset('storage/'.$appSetting->logo) : asset('app-icon.svg') }}">
     <title>@yield('title', $appSetting->store_name ?? 'Skincare POS')</title>
     @include('partials.theme-script')
     
@@ -106,10 +110,27 @@
     </style>
 </head>
 <body>
-    @include('partials.navbar')
-    <main>
-        @yield('content')
-    </main>
+    @if(auth()->check() && ! request()->routeIs('landing'))
+        <div class="app-shell">
+            <button class="app-sidebar-backdrop" type="button" data-sidebar-close aria-label="Tutup menu"></button>
+            @include('partials.sidebar')
+            <div class="app-main">
+                <header class="app-mobile-header">
+                    <button type="button" class="btn btn-light rounded-circle" data-sidebar-open aria-label="Buka menu">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
+                    </button>
+                    <span class="font-serif fw-bold text-truncate">{{ $appSetting->store_name ?? 'Skincare POS' }}</span>
+                    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Gunakan tema gelap" title="Gunakan tema gelap">
+                        <i class="fas fa-moon" data-theme-icon aria-hidden="true"></i>
+                    </button>
+                </header>
+                <main>@yield('content')</main>
+            </div>
+        </div>
+    @else
+        @include('partials.navbar')
+        <main>@yield('content')</main>
+    @endif
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
@@ -185,6 +206,70 @@
                 });
             });
         });
+    </script>
+    <script>
+        (() => {
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.querySelector('.app-sidebar-backdrop');
+            const closeSidebar = () => {
+                sidebar?.classList.remove('is-open');
+                backdrop?.classList.remove('is-visible');
+                document.body.classList.remove('sidebar-open');
+            };
+
+            document.querySelectorAll('[data-sidebar-open]').forEach(button => button.addEventListener('click', () => {
+                sidebar?.classList.add('is-open');
+                backdrop?.classList.add('is-visible');
+                document.body.classList.add('sidebar-open');
+            }));
+            document.querySelectorAll('[data-sidebar-close]').forEach(button => button.addEventListener('click', closeSidebar));
+            sidebar?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+                if (window.matchMedia('(max-width: 991.98px)').matches) closeSidebar();
+            }));
+        })();
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('{{ asset('service-worker.js') }}').catch(() => {}));
+        }
+
+        (() => {
+            let installPrompt = null;
+            const buttons = document.querySelectorAll('[data-install-app]');
+
+            window.addEventListener('beforeinstallprompt', event => {
+                event.preventDefault();
+                installPrompt = event;
+                buttons.forEach(button => button.classList.remove('d-none'));
+            });
+
+            window.addEventListener('appinstalled', () => {
+                installPrompt = null;
+                buttons.forEach(button => button.classList.add('d-none'));
+            });
+
+            if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+                buttons.forEach(button => button.classList.add('d-none'));
+            }
+
+            buttons.forEach(button => button.addEventListener('click', async () => {
+                if (!window.isSecureContext) {
+                    window.alert('Fitur pemasangan aplikasi memerlukan HTTPS. Buka situs melalui alamat HTTPS.');
+                    return;
+                }
+
+                if (!installPrompt) {
+                    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                    window.alert(isIos
+                        ? 'Di Safari, ketuk Bagikan lalu pilih Tambahkan ke Layar Utama.'
+                        : 'Buka menu browser, lalu pilih Instal aplikasi atau Tambahkan ke layar utama.');
+                    return;
+                }
+
+                installPrompt.prompt();
+                await installPrompt.userChoice;
+                installPrompt = null;
+            }));
+        })();
     </script>
 </body>
 </html>

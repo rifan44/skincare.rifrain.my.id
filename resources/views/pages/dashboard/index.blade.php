@@ -56,6 +56,32 @@
         </div>
     </div>
 
+    @if($expiredSoon->isNotEmpty())
+    <div class="alert alert-warning border-0 shadow-sm rounded-4 mb-4" role="status">
+        <div class="fw-bold mb-1"><i class="fas fa-calendar-xmark me-2"></i>Periksa tanggal kedaluwarsa</div>
+        <div class="small">Ada produk yang sudah kedaluwarsa atau akan kedaluwarsa dalam 30 hari. Daftar menampilkan maksimal 10 produk terdekat.</div>
+    </div>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div class="card-header bg-transparent border-0 px-4 pt-4"><h5 class="font-serif fw-bold mb-0">Pantauan Kedaluwarsa</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th class="px-4 py-3">Produk</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Tanggal Kedaluwarsa</th><th class="px-4 py-3 text-end">Status</th></tr></thead>
+                <tbody>
+                    @foreach($expiredSoon as $produk)
+                    @php($isExpired = $produk->expired_date->toDateString() < \Carbon\Carbon::today(config('app.business_timezone', 'Asia/Jakarta'))->toDateString())
+                    <tr>
+                        <td class="px-4 py-3 fw-bold">{{ $produk->name }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $produk->category->name ?? '-' }}</td>
+                        <td class="px-4 py-3">{{ \Carbon\Carbon::parse($produk->expired_date)->translatedFormat('d M Y') }}</td>
+                        <td class="px-4 py-3 text-end"><span class="badge {{ $isExpired ? 'bg-danger' : 'bg-warning text-dark' }} rounded-pill">{{ $isExpired ? 'Kedaluwarsa' : 'Segera kedaluwarsa' }}</span></td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
     <!-- TABEL PERINGATAN STOK -->
     <div class="d-flex align-items-center mb-3 mt-2">
         <i class="fas fa-exclamation-triangle text-warning fs-5 me-2"></i>

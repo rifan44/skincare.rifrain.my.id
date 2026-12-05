@@ -25,30 +25,31 @@
     @endif
 
     <div class="card border-0 shadow-sm rounded-4 p-3 p-lg-4 mb-4">
-        <div class="row g-3 align-items-end">
+        <form action="{{ route('products.index') }}" method="GET" class="row g-3 align-items-end">
             <div class="col-lg-3">
                 <label for="search" class="form-label small fw-bold text-muted">Cari Produk</label>
-                <input type="search" id="search" class="form-control bg-light" value="{{ $filters['search'] ?? '' }}" placeholder="Nama, SKU, jenis, atau merek" autocomplete="off">
+                <input type="search" id="search" name="search" class="form-control bg-light" value="{{ $filters['search'] ?? '' }}" placeholder="Nama, SKU, jenis, atau merek" autocomplete="off">
             </div>
             <div class="col-md-6 col-lg-2">
                 <label for="category_filter" class="form-label small fw-bold text-muted">Jenis Skincare</label>
-                <input type="search" id="category_filter" class="form-control bg-light" value="{{ $filters['category'] ?? '' }}" placeholder="Ketik nama jenis" autocomplete="off">
+                <input type="search" id="category_filter" name="category" class="form-control bg-light" value="{{ $filters['category'] ?? '' }}" placeholder="Ketik nama jenis" autocomplete="off">
             </div>
             <div class="col-md-6 col-lg-2">
                 <label for="brand_filter" class="form-label small fw-bold text-muted">Merek</label>
-                <input type="search" id="brand_filter" class="form-control bg-light" value="{{ $filters['brand'] ?? '' }}" placeholder="Ketik nama merek" autocomplete="off">
+                <input type="search" id="brand_filter" name="brand" class="form-control bg-light" value="{{ $filters['brand'] ?? '' }}" placeholder="Ketik nama merek" autocomplete="off">
             </div>
             <div class="col-md-6 col-lg-2">
                 <label for="sort" class="form-label small fw-bold text-muted">Urutkan nama</label>
-                <select id="sort" class="form-select bg-light">
+                <select id="sort" name="sort" class="form-select bg-light">
                     <option value="az" @selected(($filters['sort'] ?? 'az') === 'az')>A–Z</option>
                     <option value="za" @selected(($filters['sort'] ?? 'az') === 'za')>Z–A</option>
                 </select>
             </div>
             <div class="col-md-6 col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark rounded-pill px-4">Filter</button>
                 <a href="{{ route('products.index') }}" class="btn btn-light border rounded-pill px-4">Reset</a>
             </div>
-        </div>
+        </form>
     </div>
 
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
@@ -111,6 +112,9 @@
             </table>
         </div>
     </div>
+    @if($products->hasPages())
+    <div class="d-flex justify-content-center mt-4">{{ $products->links() }}</div>
+    @endif
 </div>
 <script>
     (() => {

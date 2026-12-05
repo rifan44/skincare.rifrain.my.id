@@ -35,7 +35,7 @@ class TransactionFinancialSummary
             $orderDiscount = (int) $transaction->discount_amount;
             $grossOmzet = (int) $transaction->total_amount + $itemDiscount + $orderDiscount;
 
-            $date = $transaction->created_at->toDateString();
+            $date = $transaction->created_at->copy()->timezone(config('app.business_timezone', 'Asia/Jakarta'))->toDateString();
             $daily[$date] ??= [
                 'date' => $date,
                 'total_transactions' => 0,
@@ -77,7 +77,7 @@ class TransactionFinancialSummary
         }
 
         foreach ($returns as $transactionReturn) {
-            $date = $transactionReturn->created_at->toDateString();
+            $date = $transactionReturn->created_at->copy()->timezone(config('app.business_timezone', 'Asia/Jakarta'))->toDateString();
             $daily[$date] ??= [
                 'date' => $date,
                 'total_transactions' => 0,
@@ -106,6 +106,9 @@ class TransactionFinancialSummary
                 if ($hpp <= 0) {
                     $summary['hpp_belum_diketahui'] += $quantity;
                     $daily[$date]['hpp_belum_diketahui'] += $quantity;
+                    // Keep refund visible as a conservative deduction even if the original HPP is unknown.
+                    $summary['total_laba'] -= (int) $detail->refund_amount;
+                    $daily[$date]['laba'] -= (int) $detail->refund_amount;
 
                     continue;
                 }

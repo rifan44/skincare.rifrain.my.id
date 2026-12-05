@@ -17,6 +17,7 @@
         <form id="product_form" action="{{ route('products.update', $product->id) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
+            <input type="hidden" name="stock_snapshot" value="{{ $product->stock }}">
             <input type="hidden" name="price_source" value="{{ old('price_source', 'unchanged') }}" data-price-source>
             
             <div class="row g-3">
@@ -57,6 +58,12 @@
                     <label class="fw-bold small text-muted mb-1">Stok Tersedia</label>
                     <div class="form-control bg-light text-muted">{{ number_format($product->stock, 0, ',', '.') }} unit</div>
                     <div class="form-text">Gunakan menu Inventori &gt; Penyesuaian Stok agar setiap perubahan tercatat di ledger.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="fw-bold small text-muted mb-1" for="expired_date">Tanggal Kedaluwarsa (Opsional)</label>
+                    <input type="date" id="expired_date" name="expired_date" class="form-control bg-light" value="{{ old('expired_date', $product->expired_date?->format('Y-m-d')) }}">
+                    @error('expired_date')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
                 
                 <div class="col-md-6">

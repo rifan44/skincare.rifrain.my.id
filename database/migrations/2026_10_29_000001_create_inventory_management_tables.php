@@ -48,7 +48,8 @@ return new class extends Migration
             $table->index(['purchase_id', 'product_id']);
         });
 
-        Schema::create('stock_movements', function (Blueprint $table) {
+        if (! Schema::hasTable('stock_movements')) {
+            Schema::create('stock_movements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
@@ -63,7 +64,8 @@ return new class extends Migration
 
             $table->index(['product_id', 'created_at']);
             $table->index(['movement_type', 'created_at']);
-        });
+            });
+        }
 
         Schema::table('transactions', function (Blueprint $table) {
             $table->string('customer_type', 30)->default('regular')->after('pay_amount');

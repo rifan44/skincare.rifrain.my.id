@@ -75,6 +75,11 @@
     .cart-controls .custom-input { border-radius: .65rem 0 0 .65rem !important; }
     .cart-controls .input-group-text:last-child { border-radius: 0 .65rem .65rem 0; background: #faf7f3 !important; }
     .cart-empty { display: grid; min-height: 150px; place-content: center; text-align: center; color: var(--text-muted); }
+    .camera-scan-panel { display: none; padding: .8rem; margin-top: .65rem; border: 1px solid var(--border-color); border-radius: 1rem; background: var(--card-bg); }
+    .camera-scan-panel.is-open { display: block; }
+    .camera-scan-reader { width: 100%; max-width: 560px; overflow: hidden; margin: .65rem auto 0; border-radius: .8rem; }
+    .camera-scan-reader video { width: 100% !important; max-height: 45vh; object-fit: cover; }
+    .camera-scan-reader canvas { display: none; }
     .cart-empty-icon { width: 50px; height: 50px; display: grid; place-items: center; margin: 0 auto .65rem; border-radius: 50%; background: #faf3ef; color: color-mix(in srgb, var(--primary-color) 65%, white); font-size: 1.15rem; }
     @media (max-height: 760px) and (min-width: 992px) {
         .pos-page { padding-top: .8rem !important; }
@@ -172,6 +177,13 @@
                             <div class="input-group search-group">
                                 <span class="input-group-text bg-white"><i class="fas fa-magnifying-glass"></i></span>
                                 <input type="search" id="search_manual" class="form-control custom-input" placeholder="Nama, SKU, jenis, atau merek">
+                            </div>
+                            <button type="button" id="toggle_camera_scan" class="btn btn-sm btn-outline-dark rounded-pill mt-2">
+                                <i class="fas fa-camera me-1" aria-hidden="true"></i><span>Buka Kamera Scan</span>
+                            </button>
+                            <div class="camera-scan-panel" id="camera_scan_panel" aria-live="polite">
+                                <div class="small text-muted" id="camera_scan_status">Kamera akan aktif hanya selama pemindaian.</div>
+                                <div class="camera-scan-reader" id="camera_scan_reader"></div>
                             </div>
                         </div>
                         <div class="col-6 col-md-3 order-2 order-md-3">
@@ -295,11 +307,15 @@
     </div>
 </div>
 
+@vite('resources/js/barcode-scanner.js')
 <script>
     const products = @json($products);
     let cart = []; 
 
     const barcodeInput = document.getElementById('barcode_input');
+    const cameraToggle = document.getElementById('toggle_camera_scan');
+    const cameraPanel = document.getElementById('camera_scan_panel');
+    const cameraStatus = document.getElementById('camera_scan_status');
     const searchManual = document.getElementById('search_manual');
     const sortFilter = document.getElementById('sort_products');
     const productGrid = document.getElementById('product_grid');
@@ -319,6 +335,164 @@
     const cartDataInput = document.getElementById('cart_data_input');
     const itemCount = document.getElementById('item_count');
     const orderDiscountAmountInput = document.getElementById('discount_amount_input');
+    let cameraScanner = null;
+    let cameraRunning = false;
+    let cameraCooldownUntil = 0;
+    let scanAudioContext = null;
+
+    function playScanBeep() {
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            scanAudioContext ??= new AudioContextClass();
+            scanAudioContext.resume().then(() => {
+                const oscillator = scanAudioContext.createOscillator();
+                const gain = scanAudioContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.value = 880;
+                gain.gain.setValueAtTime(0.0001, scanAudioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.12, scanAudioContext.currentTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, scanAudioContext.currentTime + 0.12);
+                oscillator.connect(gain);
+                gain.connect(scanAudioContext.destination);
+                oscillator.start();
+                oscillator.stop(scanAudioContext.currentTime + 0.13);
+            });
+        } catch (_) {
+            // Audio feedback is optional when the browser blocks Web Audio.
+        }
+    }
+
+    function processBarcodeInput() {
+        const scannedSku = barcodeInput.value.trim().toLocaleLowerCase('id');
+        if (!scannedSku) return false;
+        const product = products.find(item => String(item.sku ?? '').trim().toLocaleLowerCase('id') === scannedSku);
+        if (!product) {
+            Swal.fire({ icon: 'error', title: 'Barcode tidak dikenali', text: 'Pastikan kode barcode terdaftar sebagai SKU produk.' });
+            barcodeInput.value = '';
+            return false;
+        }
+        addToCart(product);
+        barcodeInput.value = '';
+        return true;
+    }
+
+    function showCameraError(error) {
+        const name = error?.name || '';
+        const message = String(error?.message || error || '').toLocaleLowerCase('id');
+        if (!window.isSecureContext) {
+            cameraStatus.textContent = 'Kamera memerlukan koneksi aman. Buka aplikasi melalui HTTPS; HTTP hanya didukung pada localhost.';
+        } else if (name === 'NotAllowedError' || name === 'SecurityError' || message.includes('permission') || message.includes('denied')) {
+            cameraStatus.textContent = 'Izin kamera ditolak. Izinkan akses kamera untuk situs ini melalui pengaturan browser, lalu coba lagi.';
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+            cameraStatus.textContent = 'Kamera tidak ditemukan pada perangkat ini.';
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+            cameraStatus.textContent = 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.';
+        } else {
+            cameraStatus.textContent = 'Kamera belum dapat dibuka. Periksa izin browser dan pastikan kamera tidak sedang digunakan aplikasi lain.';
+        }
+    }
+
+    async function stopCameraScan() {
+        if (!cameraScanner || !cameraRunning) return;
+        try {
+            await cameraScanner.stop();
+        } catch (_) {
+            // Continue clearing the scanner even if the camera already stopped.
+        }
+        cameraRunning = false;
+        cameraToggle.querySelector('span').textContent = 'Buka Kamera Scan';
+        cameraToggle.querySelector('i').className = 'fas fa-camera me-1';
+        cameraToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    async function startCameraScan() {
+        cameraPanel.classList.add('is-open');
+        cameraStatus.textContent = 'Meminta izin kamera…';
+
+        if (!window.isSecureContext) {
+            showCameraError({ name: 'SecurityError' });
+            return;
+        }
+        if (!window.Html5Qrcode) {
+            cameraStatus.textContent = 'Komponen pemindai gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.';
+            return;
+        }
+
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+                scanAudioContext ??= new AudioContextClass();
+                await scanAudioContext.resume();
+            }
+        } catch (_) {
+            // Camera scanning remains available even when audio is unavailable.
+        }
+
+        try {
+            cameraScanner ??= new Html5Qrcode('camera_scan_reader', {
+                formatsToSupport: [
+                    Html5QrcodeSupportedFormats.EAN_13,
+                    Html5QrcodeSupportedFormats.EAN_8,
+                    Html5QrcodeSupportedFormats.UPC_A,
+                    Html5QrcodeSupportedFormats.UPC_E,
+                    Html5QrcodeSupportedFormats.CODE_128,
+                    Html5QrcodeSupportedFormats.CODE_39,
+                    Html5QrcodeSupportedFormats.ITF,
+                    Html5QrcodeSupportedFormats.QR_CODE,
+                ],
+            });
+
+            const reader = document.getElementById('camera_scan_reader');
+            const inlineVideo = videoElement => {
+                if (videoElement?.tagName !== 'VIDEO') return;
+                videoElement.playsInline = true;
+                videoElement.setAttribute('playsinline', '');
+                videoElement.setAttribute('webkit-playsinline', '');
+                videoElement.muted = true;
+            };
+            const inlineObserver = new MutationObserver(() => inlineVideo(reader.querySelector('video')));
+            inlineObserver.observe(reader, { childList: true, subtree: true });
+
+            await cameraScanner.start(
+                { facingMode: 'environment' },
+                {
+                    fps: 10,
+                    aspectRatio: 16 / 9,
+                    qrbox: (viewfinderWidth, viewfinderHeight) => ({
+                        width: Math.min(420, Math.floor(viewfinderWidth * 0.92)),
+                        height: Math.max(70, Math.min(130, Math.floor(viewfinderHeight * 0.38))),
+                    }),
+                },
+                decodedText => {
+                    if (Date.now() < cameraCooldownUntil) return;
+                    cameraCooldownUntil = Date.now() + 1500;
+                    barcodeInput.value = decodedText.trim();
+                    const added = processBarcodeInput();
+                    playScanBeep();
+                    if (added) {
+                        cameraStatus.textContent = `Kode ${decodedText.trim()} dipindai. Siap memindai barang berikutnya.`;
+                    }
+                },
+                () => {},
+            );
+
+            cameraRunning = true;
+            const video = document.querySelector('#camera_scan_reader video');
+            if (video) {
+                inlineVideo(video);
+                await video.play().catch(() => {});
+            }
+            inlineObserver.disconnect();
+            cameraStatus.textContent = 'Arahkan kotak bidik ke barcode. Kamera belakang digunakan jika tersedia.';
+            cameraToggle.querySelector('span').textContent = 'Tutup Kamera Scan';
+            cameraToggle.querySelector('i').className = 'fas fa-camera-slash me-1';
+            cameraToggle.setAttribute('aria-expanded', 'true');
+        } catch (error) {
+            cameraRunning = false;
+            showCameraError(error);
+        }
+    }
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -496,15 +670,21 @@
 
     sortFilter.addEventListener('change', renderProducts);
     searchManual.addEventListener('input', renderProducts);
+    cameraToggle.addEventListener('click', () => {
+        if (cameraRunning) {
+            stopCameraScan();
+            cameraPanel.classList.remove('is-open');
+            return;
+        }
+        startCameraScan();
+    });
     barcodeInput.addEventListener('keydown', function (event) {
         if (event.key !== 'Enter') return;
         event.preventDefault();
-        const scannedSku = this.value.trim().toLocaleLowerCase('id');
-        const product = products.find(item => String(item.sku ?? '').trim().toLocaleLowerCase('id') === scannedSku);
-        if (product) addToCart(product);
-        else Swal.fire({ icon: 'error', title: 'Barcode tidak dikenali', text: 'Pastikan barcode produk terdaftar sebagai SKU.' });
-        this.value = '';
+        processBarcodeInput();
     });
+
+    window.addEventListener('pagehide', stopCameraScan);
 
     productGrid.addEventListener('click', event => {
         const button = event.target.closest('[data-product-id]');

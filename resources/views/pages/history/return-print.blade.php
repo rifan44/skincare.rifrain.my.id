@@ -30,7 +30,7 @@
     <table>
         <tr><td>No. Refund</td><td class="right">#{{ str_pad($transactionReturn->id, 5, '0', STR_PAD_LEFT) }}</td></tr>
         <tr><td>No. Transaksi</td><td class="right">#{{ str_pad($transactionReturn->transaction_id, 5, '0', STR_PAD_LEFT) }}</td></tr>
-        <tr><td>Waktu</td><td class="right">{{ $transactionReturn->created_at->format('d/m/Y H:i') }}</td></tr>
+        <tr><td>Waktu</td><td class="right">{{ $transactionReturn->created_at->copy()->timezone(config('app.business_timezone', 'Asia/Jakarta'))->format('d/m/Y H:i') }}</td></tr>
         <tr><td>Diproses oleh</td><td class="right">{{ $transactionReturn->processed_by_name }}</td></tr>
     </table>
     <table>

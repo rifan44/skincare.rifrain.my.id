@@ -56,6 +56,12 @@
                     <input type="number" name="stock" class="form-control bg-light" value="{{ old('stock') }}" required min="0" placeholder="0">
                     @error('stock')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
+
+                <div class="col-md-6">
+                    <label class="fw-bold small text-muted mb-1" for="expired_date">Tanggal Kedaluwarsa (Opsional)</label>
+                    <input type="date" id="expired_date" name="expired_date" class="form-control bg-light" value="{{ old('expired_date') }}">
+                    @error('expired_date')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
                 
                 <div class="col-md-6">
                     <label class="fw-bold small text-muted mb-1">Harga Beli / Modal (Rp)</label>

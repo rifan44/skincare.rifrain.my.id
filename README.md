@@ -32,6 +32,8 @@ The locked Symfony dependencies require PHP 8.4.1. In Laragon, select a compatib
    php artisan storage:link
    ```
 
+   The SKU uniqueness migration stops if existing products share a non-empty SKU. Resolve the duplicate SKU values in the product catalog, then rerun `php artisan migrate`.
+
 4. Create the first administrator interactively. The password is entered as a hidden prompt and is not stored in source code:
 
    ```powershell
@@ -48,6 +50,8 @@ The locked Symfony dependencies require PHP 8.4.1. In Laragon, select a compatib
 
    Open `http://127.0.0.1:8000`. After signing in, configure the store details and receipt footer in Settings.
 
+For deployed use, serve the site over HTTPS. HTTPS is required for PWA installation and phone-camera barcode scanning. The POS also continues to support physical USB/Bluetooth barcode scanners. Reports can be downloaded as A4 landscape PDF files.
+
 ## Validation
 
 Run the test suite with the project PHP version:
@@ -61,3 +65,5 @@ The test configuration uses an in-memory SQLite database. Checkout and return te
 ## Account setup
 
 Public registration is disabled. Use the interactive first-admin command for a new installation; administrators manage additional accounts from the application. The normal database seeder does not create sample users or shared credentials.
+
+If you no longer know the administrator password, run `php artisan pos:admin:reset-password` from the application directory connected to the correct database. The command displays existing administrator email addresses, then asks for a replacement password twice without echoing it. If the installation has no administrator yet, use `php artisan pos:admin:create`. The old password cannot be recovered.

@@ -12,7 +12,7 @@ class UserController extends Controller
     // 1. Menampilkan daftar pegawai
     public function index()
     {
-        $users = User::latest()->get();
+        $users = User::latest()->paginate(25);
         return view('pages.users.index', compact('users'));
     }
 

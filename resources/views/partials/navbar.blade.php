@@ -90,6 +90,9 @@
                         </div>
                     @else
                         <!-- Area Kanan Khusus Tamu (Guest) -->
+                        <button type="button" class="btn btn-sm rounded-pill px-3" data-install-app style="border: 1px solid var(--primary-color); color: var(--primary-color); background-color: transparent;">
+                            <i class="fas fa-download me-1" aria-hidden="true"></i>Pasang Aplikasi
+                        </button>
                         <a href="{{ route('login') }}" class="btn fw-bold px-4 py-2 rounded-pill" style="border: 1px solid var(--primary-color); color: var(--primary-color); background-color: transparent;">
                             Masuk Sistem
                         </a>

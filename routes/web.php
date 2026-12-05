@@ -19,11 +19,13 @@ use App\Http\Controllers\ManagementHubController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DebtController;
+use App\Http\Controllers\AppManifestController;
 
 // Rute Publik (Landing Page)
 Route::get('/', function () {
     return view('pages.landing'); 
 })->name('landing');
+Route::get('/app.webmanifest', [AppManifestController::class, 'show'])->name('app.manifest');
 
 // ----------------------------------------------------
 // AREA TERKUNCI (HANYA BISA DIAKSES JIKA SUDAH LOGIN)

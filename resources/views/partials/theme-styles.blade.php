@@ -153,6 +153,21 @@
         background-color: var(--card-bg) !important;
         color: var(--text-dark) !important;
     }
+    html[data-theme="dark"] .app-sidebar,
+    html[data-theme="dark"] .app-mobile-header {
+        border-color: var(--border-color);
+        background-color: var(--card-bg);
+        color: var(--text-dark);
+    }
+    html[data-theme="dark"] .sidebar-link:hover,
+    html[data-theme="dark"] .sidebar-action:hover,
+    html[data-theme="dark"] .sidebar-link.is-active {
+        background-color: var(--surface-alt);
+        color: var(--primary-color);
+    }
+    html[data-theme="dark"] .sidebar-avatar {
+        background: var(--surface-alt);
+    }
 
     html[data-theme="dark"] .border,
     html[data-theme="dark"] .border-top,

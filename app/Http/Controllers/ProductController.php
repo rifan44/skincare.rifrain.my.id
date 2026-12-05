@@ -81,6 +81,7 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
+        $request->merge(['sku' => filled($request->input('sku')) ? trim($request->input('sku')) : null]);
         $request->validate([
             'category_id' => [
                 'required',
@@ -97,7 +98,7 @@ class ProductController extends Controller
                     ->whereNull('deleted_at')),
             ],
             'name' => 'required|string|max:255',
-            'sku' => 'nullable|string|max:255',
+            'sku' => ['nullable', 'string', 'max:255', Rule::unique('products', 'sku')],
             'purchase_price' => 'required|integer|min:0|max:2147483647',
             'selling_price' => 'required_without:margin_percent|integer|min:0|max:2147483647',
             'margin_percent' => [
@@ -175,6 +176,7 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
+        $request->merge(['sku' => filled($request->input('sku')) ? trim($request->input('sku')) : null]);
         $request->validate([
             'category_id' => [
                 'required',
@@ -191,7 +193,7 @@ class ProductController extends Controller
                     ->whereNull('deleted_at')),
             ],
             'name' => 'required|string|max:255',
-            'sku' => 'nullable|string|max:255',
+            'sku' => ['nullable', 'string', 'max:255', Rule::unique('products', 'sku')->ignore($product->id)],
             'purchase_price' => 'required|integer|min:0|max:2147483647',
             'selling_price' => 'required_without:margin_percent|integer|min:0|max:2147483647',
             'margin_percent' => [

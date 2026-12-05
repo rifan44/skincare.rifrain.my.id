@@ -4,14 +4,16 @@
     <meta charset="UTF-8">
     <title>Laporan Keuangan - {{ $setting->store_name ?? 'Toko' }}</title>
     <style>
-        body { font-family: 'Helvetica Neue', sans-serif; font-size: 13px; color: #333; line-height: 1.5; }
+        @page { margin: 18mm 12mm; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #333; line-height: 1.45; }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .fw-bold { font-weight: bold; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { border: 1px solid #ddd; padding: 7px; text-align: left; }
         th { background-color: #f7f3ef; color: #3b3331; }
-        .summary-box { border: 1px solid #ddd; padding: 15px; margin-top: 20px; text-align: right; background-color: #fdfbf7; }
+        .summary-box { border: 1px solid #ddd; padding: 10px 14px; margin-top: 16px; text-align: right; background-color: #fdfbf7; page-break-inside: avoid; }
+        .summary-box h3 { margin: 4px 0; font-size: 12px; }
     </style>
 </head>
 <body>
@@ -20,12 +22,12 @@
         <p style="margin-top: 0; color: #666;">Laporan Penjualan dan Retur</p>
         <hr style="border-top: 1px solid #ddd;">
         @if($startDate && $endDate)
-        <p class="fw-bold">Periode: {{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }}</p>
+        <p class="fw-bold">Periode: {{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M Y') }} s/d {{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</p>
         @endif
     </div>
 
     @if($hppBelumDiketahui > 0)
-    <p>HPP belum tercatat untuk {{ $hppBelumDiketahui }} unit penjualan atau retur. Laba kotor hanya mencakup barang dengan HPP tersimpan.</p>
+            <p>HPP belum tercatat untuk {{ $hppBelumDiketahui }} unit penjualan atau retur. Laba kotor yang ditampilkan bersifat parsial; refund untuk barang dengan HPP tidak diketahui tetap mengurangi laba tercatat.</p>
     @endif
 
     <table>
@@ -42,7 +44,7 @@
         <tbody>
             @forelse($dailyReports as $report)
             <tr>
-                <td>{{ \Carbon\Carbon::parse($report['date'])->format('d M Y') }}</td>
+                <td>{{ \Carbon\Carbon::parse($report['date'])->translatedFormat('d M Y') }}</td>
                 <td class="text-right">Rp {{ number_format($report['gross_omzet'], 0, ',', '.') }}</td>
                 <td class="text-right">Rp {{ number_format($report['discounts'], 0, ',', '.') }}</td>
                 <td class="text-right">Rp {{ number_format($report['refunds'], 0, ',', '.') }}</td>
